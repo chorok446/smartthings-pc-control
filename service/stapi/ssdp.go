@@ -297,9 +297,6 @@ func openSSDPSockets() ([]*ssdpSocket, error) {
 	var out []*ssdpSocket
 	for i := range ifaces {
 		ifi := ifaces[i]
-		if ifi.Flags&net.FlagUp == 0 || ifi.Flags&net.FlagMulticast == 0 || ifi.Flags&net.FlagLoopback != 0 {
-			continue
-		}
 		ip := firstIPv4(&ifi)
 		if ip == nil {
 			continue // IPv6-only or no address yet
@@ -325,8 +322,27 @@ func openSSDPSockets() ([]*ssdpSocket, error) {
 	return out, nil
 }
 
-// firstIPv4 returns the interface's first usable IPv4 address.
+// SSDPAddresses lists candidate interfaces before joining multicast. A
+// failed join must not look like a network change on every subsequent scan.
+func SSDPAddresses() (map[string]string, error) {
+	ifaces, err := net.Interfaces()
+	if err != nil {
+		return nil, err
+	}
+	ips := make(map[string]string)
+	for i := range ifaces {
+		if ip := firstIPv4(&ifaces[i]); ip != nil {
+			ips[ifaces[i].Name] = ip.String()
+		}
+	}
+	return ips, nil
+}
+
+// firstIPv4 returns the interface's first usable IPv4 address for discovery.
 func firstIPv4(ifi *net.Interface) net.IP {
+	if ifi.Flags&net.FlagUp == 0 || ifi.Flags&net.FlagMulticast == 0 || ifi.Flags&net.FlagLoopback != 0 {
+		return nil
+	}
 	addrs, err := ifi.Addrs()
 	if err != nil {
 		return nil
