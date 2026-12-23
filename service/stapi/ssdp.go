@@ -28,6 +28,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/Protomothis/smartthings-pc-control/internal/httpx"
@@ -74,8 +75,10 @@ type ssdpState struct {
 	cancel  context.CancelFunc
 	done    chan struct{}
 
-	lastMu sync.RWMutex
-	last   status.SSDPSearch
+	received atomic.Bool
+	lastMu   sync.RWMutex
+	last     status.SSDPSearch
+	targeted status.SSDPSearch
 }
 
 // ---- M-SEARCH parsing ------------------------------------------------------
@@ -213,8 +216,15 @@ func (s *Server) ssdpResponseText(localIP net.IP, port int) string {
 // two or three times in a burst, and the diagnostic answers "when did a
 // search last arrive", not "when did we last put a packet on the wire".
 func (s *Server) NoteSSDPSearch(ip string) {
+	s.noteSearch(ip, ssdpDeviceST)
+}
+
+func (s *Server) noteSearch(ip, target string) {
 	s.ssdp.lastMu.Lock()
 	s.ssdp.last = status.SSDPSearch{IP: ip, At: time.Now()}
+	if target == ssdpDeviceST {
+		s.ssdp.targeted = s.ssdp.last
+	}
 	s.ssdp.lastMu.Unlock()
 }
 
@@ -226,10 +236,22 @@ func (s *Server) LastSSDPSearch() (status.SSDPSearch, bool) {
 	return s.ssdp.last, !s.ssdp.last.At.IsZero()
 }
 
+// LastDeviceSearch excludes generic ssdp:all probes from other apps.
+func (s *Server) LastDeviceSearch() (status.SSDPSearch, bool) {
+	s.ssdp.lastMu.RLock()
+	defer s.ssdp.lastMu.RUnlock()
+	return s.ssdp.targeted, !s.ssdp.targeted.At.IsZero()
+}
+
+// SSDPReceived distinguishes a successful bind from a listener that has
+// actually received traffic since it joined the multicast group.
+func (s *Server) SSDPReceived() bool { return s.ssdp.received.Load() }
+
 // ResetSSDPLastSearch forgets it (tests).
 func (s *Server) ResetSSDPLastSearch() {
 	s.ssdp.lastMu.Lock()
 	s.ssdp.last = status.SSDPSearch{}
+	s.ssdp.targeted = status.SSDPSearch{}
 	s.ssdp.lastMu.Unlock()
 }
 
@@ -365,6 +387,7 @@ func (s *Server) SSDPInterfaces() []status.SSDPInterface {
 // failure leaves running false, which the app reports as "검색 응답기
 // 꺼짐" so the user is not left waiting for a search that can never land.
 func (s *Server) startSSDPLocked() {
+	s.ssdp.received.Store(false)
 	socks, err := s.openSSDP()
 	if err != nil {
 		logx.Printf("SSDP: no socket could be opened, this PC will not answer searches: %v", err)
@@ -427,6 +450,7 @@ func (s *Server) serveSSDP(ctx context.Context, sock *ssdpSocket, wg *sync.WaitG
 			}
 			return
 		}
+		s.ssdp.received.Store(true)
 		req, ok := parseMSearch(buf[:n])
 		if !ok {
 			continue
@@ -436,7 +460,7 @@ func (s *Server) serveSSDP(ctx context.Context, sock *ssdpSocket, wg *sync.WaitG
 		}
 		// The packet was for us; record it even if the burst limiter
 		// below drops this particular repeat (#95).
-		s.NoteSSDPSearch(src.IP.String())
+		s.noteSearch(src.IP.String(), req.ST)
 		if !s.ssdpAllow(src.IP.String()) {
 			continue
 		}

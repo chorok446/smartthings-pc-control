@@ -20,7 +20,7 @@ import (
 type Status struct {
 	Protocol       int    `json:"protocol"`
 	ServiceVersion string `json:"service_version"`
-	// Platform is the client's OS, runtime.GOOS ("windows" or "linux", #185).
+	// Platform is the client's OS, runtime.GOOS ("windows", "linux" or "darwin").
 	// A service without the key is Windows.
 	Platform          string              `json:"platform"`
 	MachineID         string              `json:"machine_id"`
