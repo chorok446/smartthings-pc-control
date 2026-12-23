@@ -22,8 +22,9 @@ command -v go >/dev/null || { echo "Go 1.26.5+ is required (go.mod)." >&2; exit 
 mkdir -p "$bin" "$resources" "$icons"
 swift build --package-path packaging/macos --scratch-path "$scratch" -c release
 cp "$scratch/release/PCControl" "$bin/"
-CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.Version=${VERSION:-dev}" -o "$bin/stpc-agent" ./cmd/macos
 cp packaging/macos/Info.plist "$app/Contents/"
+version="$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")"
+CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.Version=$version" -o "$bin/stpc-agent" ./cmd/macos
 for size in 16 32 128 256 512; do
   for scale in 1 2; do
     pixels=$((size * scale))

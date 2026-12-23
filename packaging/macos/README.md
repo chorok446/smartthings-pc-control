@@ -44,6 +44,7 @@ open "dist/SmartThings PC Control.app"
 
 ### 주변 기기 검색에 Mac이 보이지 않을 때
 
+- 0.1.5부터 10초마다 검색에 쓸 수 있는 네트워크 주소를 확인합니다. 로그인 후 유선이나 Wi-Fi 주소가 늦게 할당되거나 바뀌면 검색용 소켓만 다시 엽니다. 허브 연결과 전원 예약은 유지됩니다.
 - **최근 PC Control 검색**에 요청이 없으면 **시스템 설정 → 개인정보 보호 및 보안 → 로컬 네트워크**에서 앱을 허용하고 방화벽의 수신 연결 설정을 확인하세요. 제어를 켠 뒤 약 1분 동안 검색용 소켓에 아무 데이터도 들어오지 않으면 앱이 자동으로 수신을 몇 차례 재시작합니다.
 - Mac 앱에서 **검색 수신 재시작**을 누르고 휴대폰에서 **주변 기기 검색**을 다시 시작하세요. 이 버튼은 기존 제어 연결과 예약을 유지합니다.
 - **기기 검색 요청 수신**은 Mac이 검색 요청을 받았다는 뜻입니다. SmartThings에서 기기를 추가하고 시크릿을 저장한 뒤 새로고침하세요. 인증이 성공하면 **허브 연결됨**이 표시됩니다.
@@ -89,7 +90,9 @@ go test -race ./cmd/macos ./service/stapi ./service/core ./internal/config ./ser
 mkdir -p dist
 swiftc -parse-as-library packaging/macos/Sources/Services/{Controller,SecretStore}.swift packaging/macos/Tests/ControlPreferences.swift -o dist/ControlPreferences
 dist/ControlPreferences
-./script/build_and_run.sh --verify
+./script/build_and_run.sh --build-only
 ```
 
-자동 테스트는 로컬 통신과 가짜 시스템 명령으로 인증, 시크릿 누락, 허브 제한, 예약·취소, 종료 시 정리, 음량과 배터리 처리를 검증합니다. 실제 허브에서는 검색 → 새로고침 → 예약 후 취소 → 볼륨 조절 → 잠자기와 깨우기 순서로 확인하세요. 종료와 재시동은 작업을 저장한 뒤 별도로 확인하세요.
+이 명령은 실제 앱을 열거나 키체인과 로그인 항목을 변경하지 않습니다. 자동 테스트에서는 모의 허브와 가짜 시스템 명령으로 인증, 허브 제한, 예약·취소, 상태 푸시, 네트워크 주소 변경, 음량과 배터리 처리를 검증합니다.
+
+실제 허브에서는 검색 → 새로고침 → 예약 후 취소 → 볼륨 조절 → 잠자기와 깨우기 순서로 확인하세요. 종료와 재시동은 작업을 저장한 뒤 별도로 확인하세요.
