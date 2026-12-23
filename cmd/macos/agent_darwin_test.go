@@ -412,18 +412,50 @@ func TestAppLifecycle(t *testing.T) {
 func TestDiscoveryRetry(t *testing.T) {
 	start := time.Now()
 	var retry discoveryRetry
-	retry.reset(start)
-	if retry.due(start, false) || !retry.due(start.Add(5*time.Second), false) {
+	quiet := func() (map[string]string, error) { return nil, nil }
+	retry.reset(start, nil)
+	if retry.due(start, false, quiet) || !retry.due(start.Add(5*time.Second), false, quiet) {
 		t.Fatal("silent initial sockets should be reopened after a short wait")
 	}
-	if retry.due(start.Add(6*time.Second), false) || retry.due(start.Add(time.Minute), true) {
+	if retry.due(start.Add(6*time.Second), false, quiet) || retry.due(start.Add(time.Minute), true, quiet) {
 		t.Fatal("reopened too soon or after traffic arrived")
 	}
 	for d := time.Minute; d <= 6*time.Minute; d += time.Minute {
-		retry.due(start.Add(d), false)
+		retry.due(start.Add(d), false, quiet)
 	}
-	if retry.due(start.Add(time.Hour), false) {
+	if retry.due(start.Add(time.Hour), false, quiet) {
 		t.Fatal("keeps cycling on a quiet LAN")
+	}
+}
+
+func TestDiscoveryTracksNetworkAfterLogin(t *testing.T) {
+	start := time.Now()
+	var retry discoveryRetry
+	retry.reset(start, []status.SSDPInterface{{Name: "en0", IP: "192.168.1.4"}})
+	lan := map[string]string{"en0": "192.168.1.4"}
+	both := map[string]string{"en0": "192.168.1.4", "en1": "192.168.1.10"}
+	for _, step := range []struct {
+		after time.Duration
+		ips   map[string]string
+		want  bool
+	}{
+		{10 * time.Second, lan, false},
+		{20 * time.Second, both, true}, // Wi-Fi acquired an address
+		{30 * time.Second, both, false},
+		{40 * time.Second, nil, false}, // transient enumeration failure
+		{50 * time.Second, both, false},
+		{time.Minute, lan, true},
+		{time.Hour, map[string]string{"en0": "192.168.1.5"}, true},
+	} {
+		scan := func() (map[string]string, error) {
+			if step.ips == nil {
+				return nil, errors.ErrUnsupported
+			}
+			return step.ips, nil
+		}
+		if got := retry.due(start.Add(step.after), true, scan); got != step.want {
+			t.Errorf("at %s with traffic on en0: restart = %t, want %t", step.after, got, step.want)
+		}
 	}
 }
 

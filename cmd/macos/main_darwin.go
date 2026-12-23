@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/netip"
@@ -19,6 +20,7 @@ import (
 
 	"github.com/Protomothis/smartthings-pc-control/internal/config"
 	"github.com/Protomothis/smartthings-pc-control/internal/logx"
+	"github.com/Protomothis/smartthings-pc-control/service/stapi"
 	"github.com/Protomothis/smartthings-pc-control/service/status"
 )
 
@@ -118,19 +120,34 @@ func privateInterfaces(all []status.SSDPInterface) []status.SSDPInterface {
 }
 
 // macOS may let us open UDP before the user answers the Local Network
-// prompt but leave those sockets unable to receive. Retry only silent
-// listeners during startup. Never restart the command server or timers.
+// prompt but leave those sockets unable to receive. Retry silent listeners
+// during startup and watch for later changes to the network.
 type discoveryRetry struct {
-	next  time.Time
-	delay time.Duration
+	next, scanAt time.Time
+	delay        time.Duration
+	addresses    map[string]string
 }
 
-func (r *discoveryRetry) reset(now time.Time) {
+func (r *discoveryRetry) reset(now time.Time, bound []status.SSDPInterface) {
+	r.addresses = make(map[string]string, len(bound))
+	for _, nic := range bound {
+		r.addresses[nic.Name] = nic.IP
+	}
+	r.scanAt = now.Add(10 * time.Second)
 	r.delay = 4 * time.Second
 	r.next = now.Add(r.delay)
 }
 
-func (r *discoveryRetry) due(now time.Time, received bool) bool {
+func (r *discoveryRetry) due(now time.Time, received bool, scan func() (map[string]string, error)) bool {
+	// At login Ethernet can receive packets before Wi-Fi has an address.
+	// Compare candidates, not successful joins, so a refused join settles.
+	if !now.Before(r.scanAt) {
+		r.scanAt = now.Add(10 * time.Second)
+		if ips, err := scan(); err == nil && !maps.Equal(ips, r.addresses) {
+			r.addresses = ips
+			return true
+		}
+	}
 	if received || r.delay > time.Minute || now.Before(r.next) {
 		return false
 	}
@@ -190,7 +207,7 @@ func serve(parent context.Context, in io.Reader, out io.Writer, listen listenFun
 	}
 	if discover {
 		a.api.StartSSDP()
-		retry.reset(time.Now())
+		retry.reset(time.Now(), a.api.SSDPInterfaces())
 		defer a.api.StopSSDP()
 	}
 	defer cancel()
@@ -238,8 +255,8 @@ func serve(parent context.Context, in io.Reader, out io.Writer, listen listenFun
 			if discover {
 				if !a.api.SSDPRunning() {
 					a.api.StartSSDP()
-					retry.reset(now)
-				} else if retry.due(now, a.api.SSDPReceived()) {
+					retry.reset(now, a.api.SSDPInterfaces())
+				} else if retry.due(now, a.api.SSDPReceived(), stapi.SSDPAddresses) {
 					restartDiscovery()
 				}
 			}
@@ -257,7 +274,7 @@ func serve(parent context.Context, in io.Reader, out io.Writer, listen listenFun
 			case "wake", "rediscover":
 				if discover {
 					restartDiscovery()
-					retry.reset(time.Now())
+					retry.reset(time.Now(), a.api.SSDPInterfaces())
 				}
 				if line == "wake" {
 					a.display.Set("unknown")
