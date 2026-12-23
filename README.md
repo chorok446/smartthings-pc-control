@@ -14,7 +14,7 @@ exe 하나로 설치하고, 로그인하지 않아도 항상 대기해요.
 [![MIT](https://img.shields.io/github/license/Protomothis/smartthings-pc-control?style=flat-square&label=라이선스)](LICENSE)
 [![후원](https://img.shields.io/github/sponsors/Protomothis?style=flat-square&logo=githubsponsors&label=후원&color=EA4AAA)](https://github.com/sponsors/Protomothis)
 
-[**⬇ 내려받기**](https://github.com/Protomothis/smartthings-pc-control/releases/latest) · [설치 방법](#설치) · [위키](https://github.com/Protomothis/smartthings-pc-control/wiki) · [English](README.en.md)
+[**⬇ 내려받기**](https://github.com/Protomothis/smartthings-pc-control/releases/latest) · [설치 방법](#설치) · [macOS 미리보기](packaging/macos/README.md) · [위키](https://github.com/Protomothis/smartthings-pc-control/wiki) · [English](README.en.md)
 
 <br>
 
@@ -135,7 +135,7 @@ PC Control은 사용자가 정한 곳 말고는 정보를 보내지 않고, 사�
 - [위키](https://github.com/Protomothis/smartthings-pc-control/wiki): [Windows 설치](https://github.com/Protomothis/smartthings-pc-control/wiki/Windows-설치) · [Linux 설치](https://github.com/Protomothis/smartthings-pc-control/wiki/Linux-설치) · [SmartThings Edge 드라이버](https://github.com/Protomothis/smartthings-pc-control/wiki/SmartThings-Edge-드라이버) · [CLI와 API 레퍼런스](https://github.com/Protomothis/smartthings-pc-control/wiki/CLI와-API-레퍼런스)
 - 변경 이력: [CHANGELOG](CHANGELOG.md) · [드라이버 CHANGELOG](edge/CHANGELOG.md)
 - 개발: [CONTRIBUTING.md](CONTRIBUTING.md) · 드라이버 [`edge/README.md`](edge/README.md) · 설계 [`docs/design/`](docs/design/)
-- Go와 [Gio](https://gioui.org)로 만들었어요. 지원 환경은 Windows 10 · 11과 systemd Linux(amd64 · arm64)예요.
+- Go와 [Gio](https://gioui.org)로 만들었어요. 지원 환경은 Windows 10 · 11과 systemd Linux(amd64 · arm64)예요. [macOS 14 이상용 SwiftUI 앱](packaging/macos/README.md)은 소스에서 빌드해 볼 수 있어요.
 
 <br>
 

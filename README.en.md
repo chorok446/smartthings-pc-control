@@ -14,7 +14,7 @@ One exe to install, and it is ready even before anyone signs in.
 [![MIT](https://img.shields.io/github/license/Protomothis/smartthings-pc-control?style=flat-square)](LICENSE)
 [![Sponsor](https://img.shields.io/github/sponsors/Protomothis?style=flat-square&logo=githubsponsors&label=Sponsor&color=EA4AAA)](https://github.com/sponsors/Protomothis)
 
-[**⬇ Download**](https://github.com/Protomothis/smartthings-pc-control/releases/latest) · [Install](#install) · [Wiki](https://github.com/Protomothis/smartthings-pc-control/wiki/Home-EN) · [한국어](README.md)
+[**⬇ Download**](https://github.com/Protomothis/smartthings-pc-control/releases/latest) · [Install](#install) · [macOS preview](packaging/macos/README.md) · [Wiki](https://github.com/Protomothis/smartthings-pc-control/wiki/Home-EN) · [한국어](README.md)
 
 <br>
 
@@ -135,7 +135,7 @@ A **Report a problem** report leaves the PC only when you post it to a GitHub is
 - [Wiki](https://github.com/Protomothis/smartthings-pc-control/wiki/Home-EN): [Install on Windows](https://github.com/Protomothis/smartthings-pc-control/wiki/Windows-Install-EN) · [Install on Linux](https://github.com/Protomothis/smartthings-pc-control/wiki/Linux-Install-EN) · [SmartThings Edge Driver](https://github.com/Protomothis/smartthings-pc-control/wiki/SmartThings-Edge-Driver-EN) · [CLI and API Reference](https://github.com/Protomothis/smartthings-pc-control/wiki/CLI-and-API-Reference-EN)
 - Changes: [CHANGELOG](CHANGELOG.md) · [driver CHANGELOG](edge/CHANGELOG.md)
 - Development: [CONTRIBUTING.md](CONTRIBUTING.md) · driver [`edge/README.md`](edge/README.md) · design [`docs/design/`](docs/design/)
-- Built with Go and [Gio](https://gioui.org). Runs on Windows 10 and 11 and on systemd Linux (amd64, arm64).
+- Built with Go and [Gio](https://gioui.org). Runs on Windows 10 and 11 and on systemd Linux (amd64, arm64). A [SwiftUI preview for macOS 14+](packaging/macos/README.md) is available to build from source.
 
 <br>
 
