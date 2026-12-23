@@ -342,24 +342,62 @@ func TestAppLifecycle(t *testing.T) {
 		}
 	}
 	check("")
-	req, err := http.NewRequestWithContext(ctx, "POST", "http://"+ln.Addr().String()+"/st/v1/command", strings.NewReader(`{"command":"suspend","minutes":15}`))
-	if err != nil {
-		t.Fatal(err)
+	post := func(path, body string) {
+		t.Helper()
+		req, err := http.NewRequestWithContext(ctx, "POST", "http://"+ln.Addr().String()+"/st/v1/"+path, strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("X-PC-Secret", testSecret)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatal(resp.Status)
+		}
 	}
-	req.Header.Set("X-PC-Secret", testSecret)
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		t.Fatal(resp.Status)
-	}
+	post("command", `{"command":"suspend","minutes":15}`)
 	check("suspend")
-	if _, err := io.WriteString(writer, "cancel\n"); err != nil {
+
+	// A subscribed hub should see local cancellation and a subsequent wake
+	// without polling the Mac. Real multicast stays disabled in this test.
+	events := make(chan string, 4)
+	hub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		var push struct {
+			Type   string
+			Status stapi.Status
+		}
+		if err != nil || json.Unmarshal(body, &push) != nil || strings.Contains(string(body), testSecret) ||
+			r.Header.Get("X-PC-Secret") != "" || push.Status.MachineID != testID || push.Status.Platform != "darwin" {
+			t.Error("invalid or sensitive push")
+			return
+		}
+		if push.Type == "schedule.cancelled" || push.Type == "power.resumed" {
+			if push.Status.Schedule["active"] != false {
+				t.Error("push still shows cancelled timer")
+			}
+			events <- push.Type
+		}
+	}))
+	defer hub.Close()
+	post("subscribe", `{"callback":"`+hub.URL+`"}`)
+	if _, err := io.WriteString(writer, "cancel\nwake\n"); err != nil {
 		t.Fatal(err)
 	}
 	check("")
+	for _, want := range []string{"schedule.cancelled", "power.resumed"} {
+		select {
+		case got := <-events:
+			if got != want {
+				t.Fatalf("push %q, want %q", got, want)
+			}
+		case <-ctx.Done():
+			t.Fatalf("missing push %q", want)
+		}
+	}
 	writer.Close()
 	select {
 	case code := <-done:
