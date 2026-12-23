@@ -1,6 +1,8 @@
+//go:build linux || darwin
+
 package secureacl
 
-// Linux (#185): file modes stand in for the Windows DACLs. The daemon's
+// Linux and macOS: file modes stand in for the Windows DACLs. The daemon's
 // folders (/etc/smartthings-pc-control, /var/lib/smartthings-pc-control)
 // belong to its own user, so "SYSTEM and Administrators only" becomes
 // "owner only": 0600 for files, 0700 for the folder. root can read them

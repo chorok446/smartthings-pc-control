@@ -381,6 +381,9 @@ func TestSSDPResponderAnswersOnLoopback(t *testing.T) {
 	if reply == "" {
 		t.Fatalf("no reply to %d searches", ssdpTries)
 	}
+	if search, ok := s.LastDeviceSearch(); !ok || search.IP != "127.0.0.1" || !s.SSDPReceived() {
+		t.Fatalf("no targeted search recorded: %+v", search)
+	}
 	start, h := ssdpHeaders(t, reply)
 	if start != "HTTP/1.1 200 OK" {
 		t.Errorf("start line = %q", start)
@@ -498,5 +501,18 @@ func TestServeSSDPRecordsTheSearch(t *testing.T) {
 		if got, _ := s.LastSSDPSearch(); got.IP != "127.0.0.1" {
 			t.Errorf("%s: last search = %+v, want 127.0.0.1", what, got)
 		}
+	}
+}
+
+func TestGenericSearchIsNotDeviceSearch(t *testing.T) {
+	s := newTestServer(t, config.Config{})
+	s.noteSearch("192.168.1.5", ssdpSearchAll)
+	if _, ok := s.LastDeviceSearch(); ok {
+		t.Fatal("generic probe shown as a PC Control search")
+	}
+	s.noteSearch("192.168.1.6", ssdpDeviceST)
+	s.noteSearch("192.168.1.5", ssdpSearchAll)
+	if search, ok := s.LastDeviceSearch(); !ok || search.IP != "192.168.1.6" {
+		t.Fatal(search)
 	}
 }

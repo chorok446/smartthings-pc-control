@@ -16,8 +16,8 @@
 // a user profile, a shared Program Files root, a large tree), because
 // tightening those would lock users out of their own files.
 //
-// On Linux (#185) the same calls use plain file modes instead of DACLs:
-// private files are 0600 and the locked folder 0700 (secureacl_linux.go).
+// On Linux and macOS the same calls use plain file modes instead of DACLs:
+// private files are 0600 and the locked folder 0700 (secureacl_unix.go).
 package secureacl
 
 import "errors"

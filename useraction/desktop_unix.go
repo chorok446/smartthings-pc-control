@@ -1,15 +1,16 @@
+//go:build linux || darwin
+
 package useraction
 
-// Linux (#185) has no user-session desktop for these actions: the Linux
-// client is a headless daemon. The package still builds so the service
-// packages can share its protocol types (Request, Audio, NowPlaying, the
-// codes and the preset rules). Only the audio handler stays registered,
+// Linux is headless and macOS handles audio directly in its agent.
+// The package still builds for the shared protocol types and preset rules.
+// Only the audio handler stays registered,
 // and it answers "unsupported"; the media, notify, preset and screen
 // handlers are Windows files, so those actions answer "unsupported" too.
 
 import "strings"
 
-// openDefaultEndpoint has no playback device to open on Linux; withAudio
+// openDefaultEndpoint has no Windows playback endpoint to open here; withAudio
 // answers "unsupported" for it.
 func openDefaultEndpoint() (audioEndpoint, error) {
 	return nil, errNoPlaybackDevice
@@ -18,7 +19,7 @@ func openDefaultEndpoint() (audioEndpoint, error) {
 // withCOM just runs f: there is no COM apartment to set up.
 func withCOM(f func() error) error { return f() }
 
-// openCurrentSession has no media session API on Linux; the readers
+// openCurrentSession has no Windows media session API here; the readers
 // answer "unsupported" for it.
 func openCurrentSession() (mediaSession, error) {
 	return nil, errNoMediaSessionAPI
