@@ -43,6 +43,7 @@ exe 하나로 설치하고, 로그인하지 않아도 항상 대기해요.
 | ✈️ **텔레그램** | 봇으로 알림을 받고 `/status` `/shutdown 30` 같은 명령으로 제어해요. 포트 개방은 필요 없어요. |
 | 🔒 **서명된 자동 업데이트** | 서명이 확인된 릴리스만 설치하고, 실패하면 이전 버전으로 되돌려요. 정식만 받을지 시험판(rc)까지 받을지 골라요. |
 | 🖥️ **Linux 서버** | Proxmox 호스트 · 홈 서버 · NAS도 끄기 · 재시작 · 예약 · WoL · 텔레그램으로 다뤄요(v1.3.0부터, 베타). |
+| 🍎 **Mac** | 메뉴 막대 앱으로 재우기 · 깨우기 · 잠그기 · 볼륨 · 예약을 다뤄요(미리보기, 텔레그램은 아직 안 돼요). |
 
 > [!NOTE]
 > 볼륨 · 미디어 · PC 알림 · 프리셋은 PC에 로그인한 사용자가 있을 때 트레이 앱이 실행해요. 트레이가 꺼져 있으면 서비스가 다시 띄워요.
@@ -95,6 +96,10 @@ sudo smartthings-pc-control setup     # 시크릿 정하기
 
 화면 없는 서버(amd64 · arm64, systemd)에서 끄기 · 재시작 · 예약 · WoL · 상태 · 텔레그램 · WebUI가 돼요. `.deb` · tar.gz 설치도 있어요.
 
+### Mac (미리보기)
+
+macOS 14 이상에서 소스로 빌드해 설치해요. [Mac 안내서](packaging/macos/README.md)를 따라 하세요.
+
 ### SmartThings에 연결하기
 
 1. [채널 초대 링크](https://bestow-regional.api.smartthings.com/invite/Kr2zNWYgpp2A)를 열고 **[Enroll]** → 허브를 고른 뒤, **SmartThings PC Control** 드라이버를 **[Install]** 하세요.
@@ -135,7 +140,7 @@ PC Control은 사용자가 정한 곳 말고는 정보를 보내지 않고, 사�
 - [위키](https://github.com/Protomothis/smartthings-pc-control/wiki): [Windows 설치](https://github.com/Protomothis/smartthings-pc-control/wiki/Windows-설치) · [Linux 설치](https://github.com/Protomothis/smartthings-pc-control/wiki/Linux-설치) · [SmartThings Edge 드라이버](https://github.com/Protomothis/smartthings-pc-control/wiki/SmartThings-Edge-드라이버) · [CLI와 API 레퍼런스](https://github.com/Protomothis/smartthings-pc-control/wiki/CLI와-API-레퍼런스)
 - 변경 이력: [CHANGELOG](CHANGELOG.md) · [드라이버 CHANGELOG](edge/CHANGELOG.md)
 - 개발: [CONTRIBUTING.md](CONTRIBUTING.md) · 드라이버 [`edge/README.md`](edge/README.md) · 설계 [`docs/design/`](docs/design/)
-- Go와 [Gio](https://gioui.org)로 만들었어요. 지원 환경은 Windows 10 · 11과 systemd Linux(amd64 · arm64)예요. [macOS 14 이상용 SwiftUI 앱](packaging/macos/README.md)은 소스에서 빌드해 볼 수 있어요.
+- Go와 [Gio](https://gioui.org)로 만들었어요. 지원 환경은 Windows 10 · 11과 systemd Linux(amd64 · arm64)예요. Mac 앱(미리보기)은 SwiftUI로 만들었고 macOS 14 이상에서 돌아요.
 
 <br>
 

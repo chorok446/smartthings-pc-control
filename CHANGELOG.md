@@ -6,7 +6,7 @@ Windows 서비스·트레이 앱의 변경 이력입니다. SmartThings Edge 드
 
 ### 추가
 
-- macOS 14 이상용 [메뉴 막대 앱 미리보기](packaging/macos/README.md). 로그인한 Mac에서 같은 SmartThings 드라이버로 잠자기, 화면, 볼륨, 전원과 예약을 제어할 수 있어요.
+- macOS 14 이상용 [메뉴 막대 앱 미리보기](packaging/macos/README.md). 로그인한 Mac에서 같은 SmartThings 드라이버로 잠자기와 깨우기, 화면 잠금, 볼륨, 전원과 예약을 제어할 수 있어요.
 
 ## [v1.3.1] - 2026-12-19
 

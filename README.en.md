@@ -43,6 +43,7 @@ One exe to install, and it is ready even before anyone signs in.
 | ✈️ **Telegram** | Get notifications from a bot and control the PC with `/status`, `/shutdown 30` and more. No open ports. |
 | 🔒 **Signed auto-update** | Installs only signed releases and rolls back if an update fails. Choose releases only or prereleases (rc) too. |
 | 🖥️ **Linux server** | Power off, restart, schedule, wake and watch a Proxmox host, home server or NAS too (from v1.3.0, beta). |
+| 🍎 **Mac** | Sleep, wake, lock, volume and schedules from a menu bar app (preview, no Telegram yet). |
 
 > [!NOTE]
 > Volume, media, notifications and presets run in the tray app of the signed-in user. If the tray is not running, the service starts it again.
@@ -95,6 +96,10 @@ sudo smartthings-pc-control setup     # set the secret
 
 On headless servers (amd64, arm64, systemd): power off, restart, schedules, WoL, status, Telegram and a WebUI. `.deb` and tar.gz installs are available too.
 
+### Mac (preview)
+
+Build it from source on macOS 14 or later. Follow the [Mac guide](packaging/macos/README.md) (Korean).
+
 ### Connect to SmartThings
 
 1. Open the [channel invite](https://bestow-regional.api.smartthings.com/invite/Kr2zNWYgpp2A), press **[Enroll]** and pick your hub, then **[Install]** the **SmartThings PC Control** driver.
@@ -135,7 +140,7 @@ A **Report a problem** report leaves the PC only when you post it to a GitHub is
 - [Wiki](https://github.com/Protomothis/smartthings-pc-control/wiki/Home-EN): [Install on Windows](https://github.com/Protomothis/smartthings-pc-control/wiki/Windows-Install-EN) · [Install on Linux](https://github.com/Protomothis/smartthings-pc-control/wiki/Linux-Install-EN) · [SmartThings Edge Driver](https://github.com/Protomothis/smartthings-pc-control/wiki/SmartThings-Edge-Driver-EN) · [CLI and API Reference](https://github.com/Protomothis/smartthings-pc-control/wiki/CLI-and-API-Reference-EN)
 - Changes: [CHANGELOG](CHANGELOG.md) · [driver CHANGELOG](edge/CHANGELOG.md)
 - Development: [CONTRIBUTING.md](CONTRIBUTING.md) · driver [`edge/README.md`](edge/README.md) · design [`docs/design/`](docs/design/)
-- Built with Go and [Gio](https://gioui.org). Runs on Windows 10 and 11 and on systemd Linux (amd64, arm64). A [SwiftUI preview for macOS 14+](packaging/macos/README.md) is available to build from source.
+- Built with Go and [Gio](https://gioui.org). Runs on Windows 10 and 11 and on systemd Linux (amd64, arm64). The Mac app (preview) is built with SwiftUI and runs on macOS 14 or later.
 
 <br>
 
