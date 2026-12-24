@@ -209,6 +209,7 @@ func serve(parent context.Context, in io.Reader, out io.Writer, listen listenFun
 		a.api.StartSSDP()
 		retry.reset(time.Now(), a.api.SSDPInterfaces())
 		defer a.api.StopSSDP()
+		go a.watchWake(ctx)
 	}
 	defer cancel()
 	controls := make(chan string)
