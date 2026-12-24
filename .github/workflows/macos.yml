@@ -6,6 +6,7 @@ on:
       - '.github/workflows/macos.yml'
       - 'packaging/macos/**'
       - 'script/build_and_run.sh'
+      - 'script/check_macos_strings.sh'
       - 'assets/logo/**'
       - 'cmd/macos/**'
       - 'internal/**'
@@ -46,6 +47,8 @@ jobs:
         run: |
           swiftc -parse-as-library packaging/macos/Sources/Services/{Controller,SecretStore}.swift packaging/macos/Tests/ControlPreferences.swift -o "$RUNNER_TEMP/ControlPreferences"
           "$RUNNER_TEMP/ControlPreferences"
+      - name: Check English translations
+        run: ./script/check_macos_strings.sh
       - name: Build and verify the app archive
         run: |
           ./script/build_and_run.sh --build-only

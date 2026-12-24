@@ -1,0 +1,2 @@
+"NSLocalNetworkUsageDescription" = "Lets a SmartThings hub on the same network find this Mac and send it commands.";
+"NSAppleEventsUsageDescription" = "Passes the restart and shutdown commands you allowed to System Events.";

@@ -39,6 +39,7 @@
 
 - **메뉴 막대 앱**은 로그인한 동안 대기해요. 창을 닫아도 계속 동작하고, 앱을 종료하거나 로그아웃하면 멈춰요.
 - Windows · Linux와 같은 **Edge 드라이버**가 클라우드를 거치지 않고 허브 안에서 Mac과 바로 이야기해요.
+- 화면은 macOS 언어를 따라 한국어나 영어로 보여요. 그 밖의 언어에서는 영어로 나와요.
 - 앱을 다시 열면 마지막 설정과 제어 상태를 복원해요. 남은 예약과 잠들지 않기는 앱을 종료하면 해제돼요.
 
 <br>
@@ -114,6 +115,7 @@ SwiftUI 앱(`packaging/macos`)이 Go 에이전트(`cmd/macos`)를 자식 프로�
 go vet ./cmd/macos && go test -race ./cmd/macos ./service/stapi ./service/core
 mkdir -p dist
 swiftc -parse-as-library packaging/macos/Sources/Services/{Controller,SecretStore}.swift packaging/macos/Tests/ControlPreferences.swift -o dist/ControlPreferences && dist/ControlPreferences
+./script/check_macos_strings.sh   # 빠진 영어 번역 찾기
 ```
 
 - **고정 서명**: 기본 빌드는 새로 만들 때마다 서명이 달라져 화면 잠금 권한이 풀려요. `STPC_SIGN_IDENTITY="인증서 이름"`을 앞에 붙이면 키체인의 코드 서명 인증서로 서명해요. 자체 서명 인증서도 되지만 Apple 공증을 대신하지는 않아요.

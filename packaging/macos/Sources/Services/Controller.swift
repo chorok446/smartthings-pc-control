@@ -37,8 +37,15 @@ struct Snapshot: Decodable {
     var awake = false
 
     static func action(_ command: String) -> String {
-        ["shutdown": "종료", "restart": "재시동", "suspend": "잠자기", "lock": "화면 잠금",
-         "turnscreenon": "화면 켜기", "turnscreenoff": "화면 끄기"][command] ?? command
+        switch command {
+        case "shutdown": String(localized: "종료")
+        case "restart": String(localized: "재시동")
+        case "suspend": String(localized: "잠자기")
+        case "lock": String(localized: "화면 잠금")
+        case "turnscreenon": String(localized: "화면 켜기")
+        case "turnscreenoff": String(localized: "화면 끄기")
+        default: command
+        }
     }
 }
 
@@ -99,7 +106,7 @@ final class Controller {
             savedSecret = try readSecret()
             secret = savedSecret ?? Self.generate()
         } catch {
-            message = "키체인에서 시크릿을 읽을 수 없습니다. 키체인 접근을 확인해 주세요."
+            message = String(localized: "키체인에서 시크릿을 읽을 수 없습니다. 키체인 접근을 확인해 주세요.")
         }
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
@@ -119,7 +126,7 @@ final class Controller {
             if savedID != nil, savedSecret != nil, validSecret {
                 start()
             } else if message == nil {
-                message = "저장된 연결 정보를 확인할 수 없어 제어를 시작하지 않았습니다. 시크릿을 확인해 주세요."
+                message = String(localized: "저장된 연결 정보를 확인할 수 없어 제어를 시작하지 않았습니다. 시크릿을 확인해 주세요.")
             }
         }
     }
@@ -183,7 +190,7 @@ final class Controller {
         } catch {
             if child.isRunning { child.terminate() }
             reset()
-            message = "제어 서비스를 실행할 수 없습니다. 앱을 다시 빌드해 주세요."
+            message = String(localized: "제어 서비스를 실행할 수 없습니다. 앱을 다시 빌드해 주세요.")
             return
         }
         Task {
@@ -192,8 +199,8 @@ final class Controller {
                     guard process === child else { return }
                     let next = try JSONDecoder().decode(Snapshot.self, from: Data(line.utf8))
                     if let code = next.error {
-                        message = code == "listen" ? "TCP 5001 포트를 열 수 없습니다. 실행 중인 다른 PC Control을 종료한 뒤 다시 시도하세요."
-                            : "허브 IP는 192.168.0.2 같은 사설 IPv4 주소로 입력해 주세요."
+                        message = code == "listen" ? String(localized: "TCP 5001 포트를 열 수 없습니다. 실행 중인 다른 PC Control을 종료한 뒤 다시 시도하세요.")
+                            : String(localized: "허브 IP는 192.168.0.2 같은 사설 IPv4 주소로 입력해 주세요.")
                         break
                     }
                     if current == nil {
@@ -208,24 +215,24 @@ final class Controller {
                             defaults.set(true, forKey: "resumeRemoteControl")
                         } catch {
                             defaults.set(false, forKey: "resumeRemoteControl")
-                            message = "키체인에 저장하지 못해 다음 실행 시 자동으로 연결되지 않습니다. 같은 시크릿을 입력해 주세요."
+                            message = String(localized: "키체인에 저장하지 못해 다음 실행 시 자동으로 연결되지 않습니다. 같은 시크릿을 입력해 주세요.")
                         }
                     }
                     current = next
                     busy = false
                 }
             } catch {
-                message = "제어 서비스의 응답을 읽을 수 없습니다."
+                message = String(localized: "제어 서비스의 응답을 읽을 수 없습니다.")
             }
             guard process === child else { return }
-            if input != nil && message == nil { message = "제어 서비스가 종료되었습니다." }
+            if input != nil && message == nil { message = String(localized: "제어 서비스가 종료되었습니다.") }
             reset()
         }
     }
 
     func send(_ command: String) {
         do { try input?.write(contentsOf: Data((command + "\n").utf8)) }
-        catch { message = "제어 서비스에 명령을 보낼 수 없습니다." }
+        catch { message = String(localized: "제어 서비스에 명령을 보낼 수 없습니다.") }
     }
 
     func rediscover() {

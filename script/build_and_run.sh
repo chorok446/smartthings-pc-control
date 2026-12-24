@@ -23,6 +23,7 @@ mkdir -p "$bin" "$resources" "$icons"
 swift build --package-path packaging/macos --scratch-path "$scratch" -c release
 cp "$scratch/release/PCControl" "$bin/"
 cp packaging/macos/Info.plist "$app/Contents/"
+cp -R packaging/macos/Resources/*.lproj "$resources/"
 version="$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")"
 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.Version=$version" -o "$bin/stpc-agent" ./cmd/macos
 for size in 16 32 128 256 512; do

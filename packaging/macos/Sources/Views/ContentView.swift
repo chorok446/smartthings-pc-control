@@ -5,19 +5,19 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var phase
 
     private var title: String {
-        if controller.busy { return controller.active ? "제어 중지 중…" : "서비스 시작 중…" }
-        guard let state = controller.current else { return "원격 제어 꺼짐" }
-        if state.hub != nil { return "허브 연결됨" }
-        if state.searchIP != nil { return "기기 검색 요청 수신" }
-        return state.interfaces == nil ? "네트워크 확인 필요" : "허브 연결 대기 중"
+        if controller.busy { return controller.active ? String(localized: "제어 중지 중…") : String(localized: "서비스 시작 중…") }
+        guard let state = controller.current else { return String(localized: "원격 제어 꺼짐") }
+        if state.hub != nil { return String(localized: "허브 연결됨") }
+        if state.searchIP != nil { return String(localized: "기기 검색 요청 수신") }
+        return state.interfaces == nil ? String(localized: "네트워크 확인 필요") : String(localized: "허브 연결 대기 중")
     }
 
     private var detail: String {
-        guard let state = controller.current else { return "같은 네트워크의 SmartThings 허브로 이 Mac을 제어하세요." }
-        if let hub = state.hub { return "최근 접속한 허브  \(hub)" }
-        if state.searchIP != nil { return "기기가 보이면 SmartThings 설정에 시크릿을 입력하세요." }
-        if state.interfaces != nil { return "SmartThings 앱에서 주변 기기 검색을 시작하세요." }
-        return "로컬 네트워크 접근을 허용한 뒤 ‘검색 수신 재시작’을 누르세요."
+        guard let state = controller.current else { return String(localized: "같은 네트워크의 SmartThings 허브로 이 Mac을 제어하세요.") }
+        if let hub = state.hub { return String(localized: "최근 접속한 허브  \(hub)") }
+        if state.searchIP != nil { return String(localized: "기기가 보이면 SmartThings 설정에 시크릿을 입력하세요.") }
+        if state.interfaces != nil { return String(localized: "SmartThings 앱에서 주변 기기 검색을 시작하세요.") }
+        return String(localized: "로컬 네트워크 접근을 허용한 뒤 ‘검색 수신 재시작’을 누르세요.")
     }
 
     var body: some View {
@@ -49,7 +49,7 @@ struct ContentView: View {
                 }
                 Section {
                     LabeledContent {
-                        Text("\(Host.current().localizedName ?? "Mac") · \(controller.id.prefix(8))")
+                        Text(verbatim: "\(Host.current().localizedName ?? "Mac") · \(controller.id.prefix(8))")
                             .lineLimit(1).textSelection(.enabled)
                     } label: { Label("이 Mac", systemImage: "desktopcomputer") }
                     if let state = controller.current {
@@ -105,9 +105,11 @@ struct ContentView: View {
                     .toggleStyle(.switch)
                     .disabled(controller.active || controller.busy)
                 } footer: {
-                    Text((controller.immediateSleep ? "기본 절전 명령은 즉시 실행합니다." : "기본 절전 명령은 5분 뒤 실행합니다.")
-                         + (controller.allowPower ? " 종료·재시동은 기본 5분 뒤 실행합니다." : "")
-                         + " 허브에서 실행 시점을 지정하면 해당 설정을 따릅니다.")
+                    Text([
+                        controller.immediateSleep ? String(localized: "기본 절전 명령은 즉시 실행합니다.") : String(localized: "기본 절전 명령은 5분 뒤 실행합니다."),
+                        controller.allowPower ? String(localized: "종료·재시동은 기본 5분 뒤 실행합니다.") : nil,
+                        String(localized: "허브에서 실행 시점을 지정하면 해당 설정을 따릅니다."),
+                    ].compactMap { $0 }.joined(separator: " "))
                 }
                 Section {
                     HStack {
@@ -158,7 +160,7 @@ private struct ActivitySection: View {
         }
         if let name = state.lastCommand, let time = state.lastAt {
             LabeledContent("최근 수신 명령") {
-                Text(Snapshot.action(name) + (state.rejected == true ? " · 차단됨" : ""))
+                Text(state.rejected == true ? String(localized: "\(Snapshot.action(name)) · 차단됨") : Snapshot.action(name))
                     .foregroundStyle(state.rejected == true ? Color.orange : Color.primary)
                 Text(Date(timeIntervalSince1970: TimeInterval(time)), style: .time)
                     .foregroundStyle(.secondary)
@@ -187,11 +189,11 @@ private struct ActivitySection: View {
 
     private func failureMessage(_ name: String) -> String {
         switch name {
-        case "lock": return "화면 잠금 요청 실패 · 아래에서 잠금 권한을 확인하세요."
-        case "suspend": return "마지막 잠자기 요청 실패 · Mac의 잠자기 설정을 확인하세요."
+        case "lock": return String(localized: "화면 잠금 요청 실패 · 아래에서 잠금 권한을 확인하세요.")
+        case "suspend": return String(localized: "마지막 잠자기 요청 실패 · Mac의 잠자기 설정을 확인하세요.")
         case "shutdown", "restart":
-            return "\(Snapshot.action(name)) 실패 · 개인정보 보호 및 보안 → 자동화에서 System Events 권한을 확인하세요."
-        default: return "\(Snapshot.action(name)) 요청을 실행하지 못했습니다."
+            return String(localized: "\(Snapshot.action(name)) 실패 · 개인정보 보호 및 보안 → 자동화에서 System Events 권한을 확인하세요.")
+        default: return String(localized: "\(Snapshot.action(name)) 요청을 실행하지 못했습니다.")
         }
     }
 }

@@ -55,7 +55,7 @@ private final class LoginItemModel: ObservableObject {
         do {
             try LoginItem.setEnabled(enabled)
         } catch {
-            failure = "로그인 항목을 변경하지 못했습니다. \(error.localizedDescription)"
+            failure = String(localized: "로그인 항목을 변경하지 못했습니다. \(error.localizedDescription)")
         }
         status = LoginItem.status
         if enabled && status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
