@@ -1,0 +1,88 @@
+name: macOS
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/macos.yml'
+      - 'packaging/macos/**'
+      - 'script/build_and_run.sh'
+      - 'assets/logo/**'
+      - 'cmd/macos/**'
+      - 'internal/**'
+      - 'service/**'
+      - 'useraction/**'
+      - 'testdata/**'
+      - 'go.mod'
+      - 'go.sum'
+  push:
+    branches: [main, 'milestone/**']
+    tags: ['macos-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+      - name: Check Go agent and shared services
+        run: |
+          test -z "$(gofmt -l cmd/macos)"
+          go vet ./cmd/macos ./service/stapi ./service/core
+          go test -race ./cmd/macos ./service/stapi ./service/core ./internal/config ./service/power ./service/secret ./service/action ./useraction
+      - name: Test app preferences
+        run: |
+          swiftc -parse-as-library packaging/macos/Sources/Services/{Controller,SecretStore}.swift packaging/macos/Tests/ControlPreferences.swift -o "$RUNNER_TEMP/ControlPreferences"
+          "$RUNNER_TEMP/ControlPreferences"
+      - name: Build and verify the app archive
+        run: |
+          ./script/build_and_run.sh --build-only
+          cd dist
+          app="SmartThings PC Control.app"
+          version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "macos-v$version" ]]; then
+            echo "::error::Expected tag macos-v$version"
+            exit 1
+          fi
+          zip="SmartThings-PC-Control-macOS-$(uname -m)-$version.zip"
+          ditto -c -k --keepParent "$app" "$zip"
+          ditto -x -k "$zip" "$RUNNER_TEMP/unpacked"
+          codesign --verify --deep --strict "$RUNNER_TEMP/unpacked/$app"
+          shasum -a 256 "$zip" > "$zip.sha256"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: macos-app
+          path: dist/SmartThings-PC-Control-macOS-*.zip*
+          if-no-files-found: error
+          retention-days: 14
+
+  draft:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/macos-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: macos-app
+      - name: Prepare a draft for manual review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum --check ./*.sha256
+          gh release create "$GITHUB_REF_NAME" ./*.zip ./*.sha256 --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --draft --prerelease --title "PC Control $GITHUB_REF_NAME" \
+            --notes "macOS 개발용 빌드입니다. 로컬 서명만 적용했으며 Apple 공증을 받지 않았습니다."
