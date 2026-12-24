@@ -16,7 +16,13 @@ struct ControlPreferences {
         var bytes = try JSONSerialization.data(withJSONObject: report)
         bytes.append(10)
         FileHandle.standardOutput.write(bytes)
-        while readLine() != nil {}
+        while let command = readLine() {
+            guard command == "lock-allowed" else { continue }
+            let next = ["awake": false, "sleepDisabled": false, "lastCommand": command] as [String: Any]
+            var bytes = try JSONSerialization.data(withJSONObject: next)
+            bytes.append(10)
+            FileHandle.standardOutput.write(bytes)
+        }
     }
 
     @MainActor static func waitForIdle(_ controller: Controller) async throws {
@@ -37,7 +43,7 @@ struct ControlPreferences {
         if args.count == 1 {
             let suite = "PCControlTests." + UUID().uuidString
             defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
-            for phase in ["start", "missing", "denied", "resume", "off", "resumeWithoutPower", "saveError"] {
+            for phase in ["start", "missing", "denied", "resume", "off", "resumeWithoutPower", "lockGranted", "saveError"] {
                 let proc = Process()
                 proc.executableURL = executable
                 proc.arguments = [suite, phase]
@@ -59,7 +65,7 @@ struct ControlPreferences {
             if phase == "saveError" { throw CocoaError(.fileWriteNoPermission) }
             precondition(secret == fixture)
             writes += 1
-        })
+        }, lockCheck: { phase == "lockGranted" }, lockPoll: .milliseconds(50))
         try await waitForIdle(controller)
         switch phase {
         case "start":
@@ -85,6 +91,15 @@ struct ControlPreferences {
             precondition(controller.active)
         case "resumeWithoutPower":
             precondition(!controller.allowPower && controller.current?.lastCommand == "power-off")
+            controller.stop()
+            try await waitForIdle(controller)
+        case "lockGranted":
+            // Granted in System Settings while the app runs without a window.
+            controller.start()
+            for _ in 0..<300 where controller.current?.lastCommand != "lock-allowed" {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            precondition(controller.lockAllowed && controller.current?.lastCommand == "lock-allowed")
             controller.stop()
             try await waitForIdle(controller)
         case "saveError":
