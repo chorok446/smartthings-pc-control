@@ -58,6 +58,7 @@ struct ControlPreferences {
         let phase = args[2]
         setenv("STPC_PREFERENCE_TEST_AGENT", "1", 1)
         var writes = 0
+        var granted = false
         let controller = Controller(defaults: defaults, agentURL: executable, readSecret: {
             if phase == "denied" { throw CocoaError(.fileReadNoPermission) }
             return phase == "start" || phase == "missing" ? nil : fixture
@@ -65,7 +66,7 @@ struct ControlPreferences {
             if phase == "saveError" { throw CocoaError(.fileWriteNoPermission) }
             precondition(secret == fixture)
             writes += 1
-        }, lockCheck: { phase == "lockGranted" }, lockPoll: .milliseconds(50))
+        }, lockCheck: { granted }, lockPoll: .milliseconds(50))
         try await waitForIdle(controller)
         switch phase {
         case "start":
@@ -96,6 +97,9 @@ struct ControlPreferences {
         case "lockGranted":
             // Granted in System Settings while the app runs without a window.
             controller.start()
+            try await waitForIdle(controller)
+            precondition(controller.active && !controller.lockAllowed)
+            granted = true
             for _ in 0..<300 where controller.current?.lastCommand != "lock-allowed" {
                 try await Task.sleep(for: .milliseconds(20))
             }
