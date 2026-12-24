@@ -19,17 +19,22 @@ on:
     branches: [main, 'milestone/**']
     tags: ['macos-v*']
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Apple Silicon 러너가 배정되지 않으면 Intel을 고른다
+        type: choice
+        options: [macos-15, macos-15-intel]
 
 permissions:
   contents: read
 
 concurrency:
-  group: macos-${{ github.ref }}
+  group: macos-${{ github.ref }}-${{ inputs.runner || 'macos-15' }}
   cancel-in-progress: true
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
