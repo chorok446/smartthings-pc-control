@@ -96,17 +96,13 @@ sudo smartthings-pc-control setup     # 시크릿 정하기
 
 화면 없는 서버(amd64 · arm64, systemd)에서 끄기 · 재시작 · 예약 · WoL · 상태 · 텔레그램 · WebUI가 돼요. `.deb` · tar.gz 설치도 있어요.
 
-### Mac (미리보기)
-
-macOS 14 이상에서 소스로 빌드해 설치해요. [Mac 안내서](packaging/macos/README.md)를 따라 하세요.
-
 ### SmartThings에 연결하기
 
 1. [채널 초대 링크](https://bestow-regional.api.smartthings.com/invite/Kr2zNWYgpp2A)를 열고 **[Enroll]** → 허브를 고른 뒤, **SmartThings PC Control** 드라이버를 **[Install]** 하세요.
 2. PC가 켜진 상태에서 SmartThings 앱 **[+] → 기기 추가 → 주변 기기 검색**을 누르세요.
 3. 새 장치의 설정에 같은 **시크릿**을 넣으면 끝이에요. 허브와 PC는 **같은 서브넷**에 있어야 해요.
 
-자세한 설치 · 업데이트 · 제거 · 문제 해결은 위키의 [**Windows 설치**](https://github.com/Protomothis/smartthings-pc-control/wiki/Windows-설치)와 [**Linux 설치**](https://github.com/Protomothis/smartthings-pc-control/wiki/Linux-설치)에 있어요. 텔레그램 연결은 [텔레그램](https://github.com/Protomothis/smartthings-pc-control/wiki/텔레그램)을 보세요.
+자세한 설치 · 업데이트 · 제거 · 문제 해결은 위키의 [**Windows 설치**](https://github.com/Protomothis/smartthings-pc-control/wiki/Windows-설치)와 [**Linux 설치**](https://github.com/Protomothis/smartthings-pc-control/wiki/Linux-설치)에 있어요. Mac(미리보기)은 [**Mac 안내서**](packaging/macos/README.md)를 따라 소스에서 빌드하세요. 텔레그램 연결은 [텔레그램](https://github.com/Protomothis/smartthings-pc-control/wiki/텔레그램)을 보세요.
 
 문제가 생기면 위키 [문제 해결과 FAQ](https://github.com/Protomothis/smartthings-pc-control/wiki/문제-해결과-FAQ)(Defender 오탐, 검색, WoL, 로그 위치)를 보거나, 앱 홈의 **설정 → 문제 보내기**로 알려 주세요.
 
@@ -139,8 +135,7 @@ PC Control은 사용자가 정한 곳 말고는 정보를 보내지 않고, 사�
 
 - [위키](https://github.com/Protomothis/smartthings-pc-control/wiki): [Windows 설치](https://github.com/Protomothis/smartthings-pc-control/wiki/Windows-설치) · [Linux 설치](https://github.com/Protomothis/smartthings-pc-control/wiki/Linux-설치) · [SmartThings Edge 드라이버](https://github.com/Protomothis/smartthings-pc-control/wiki/SmartThings-Edge-드라이버) · [CLI와 API 레퍼런스](https://github.com/Protomothis/smartthings-pc-control/wiki/CLI와-API-레퍼런스)
 - 변경 이력: [CHANGELOG](CHANGELOG.md) · [드라이버 CHANGELOG](edge/CHANGELOG.md)
-- 개발: [CONTRIBUTING.md](CONTRIBUTING.md) · 드라이버 [`edge/README.md`](edge/README.md) · 설계 [`docs/design/`](docs/design/)
-- Go와 [Gio](https://gioui.org)로 만들었어요. 지원 환경은 Windows 10 · 11과 systemd Linux(amd64 · arm64)예요. Mac 앱(미리보기)은 SwiftUI로 만들었고 macOS 14 이상에서 돌아요.
+- 개발: [CONTRIBUTING.md](CONTRIBUTING.md) · 드라이버 [`edge/README.md`](edge/README.md) · 설계 [`docs/design/`](docs/design/). Go와 [Gio](https://gioui.org)로 만들었어요. 지원 환경은 Windows 10 · 11과 systemd Linux(amd64 · arm64)예요. Mac 앱(미리보기)은 SwiftUI로 만들었고 macOS 14 이상에서 돌아요.
 
 <br>
 

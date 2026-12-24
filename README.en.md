@@ -14,7 +14,7 @@ One exe to install, and it is ready even before anyone signs in.
 [![MIT](https://img.shields.io/github/license/Protomothis/smartthings-pc-control?style=flat-square)](LICENSE)
 [![Sponsor](https://img.shields.io/github/sponsors/Protomothis?style=flat-square&logo=githubsponsors&label=Sponsor&color=EA4AAA)](https://github.com/sponsors/Protomothis)
 
-[**⬇ Download**](https://github.com/Protomothis/smartthings-pc-control/releases/latest) · [Install](#install) · [macOS preview](packaging/macos/README.md) · [Wiki](https://github.com/Protomothis/smartthings-pc-control/wiki/Home-EN) · [한국어](README.md)
+[**⬇ Download**](https://github.com/Protomothis/smartthings-pc-control/releases/latest) · [Install](#install) · [macOS preview](packaging/macos/README.en.md) · [Wiki](https://github.com/Protomothis/smartthings-pc-control/wiki/Home-EN) · [한국어](README.md)
 
 <br>
 
@@ -96,17 +96,13 @@ sudo smartthings-pc-control setup     # set the secret
 
 On headless servers (amd64, arm64, systemd): power off, restart, schedules, WoL, status, Telegram and a WebUI. `.deb` and tar.gz installs are available too.
 
-### Mac (preview)
-
-Build it from source on macOS 14 or later. Follow the [Mac guide](packaging/macos/README.md) (Korean).
-
 ### Connect to SmartThings
 
 1. Open the [channel invite](https://bestow-regional.api.smartthings.com/invite/Kr2zNWYgpp2A), press **[Enroll]** and pick your hub, then **[Install]** the **SmartThings PC Control** driver.
 2. With the PC on, open the SmartThings app → **[+] → Add device → Scan nearby**.
 3. Enter the same **secret** in the new device's settings. The hub and the PC must be on the **same subnet**.
 
-Install, update, uninstall and troubleshooting in detail: [**Install on Windows**](https://github.com/Protomothis/smartthings-pc-control/wiki/Windows-Install-EN) and [**Install on Linux**](https://github.com/Protomothis/smartthings-pc-control/wiki/Linux-Install-EN) in the wiki. For Telegram see [Telegram](https://github.com/Protomothis/smartthings-pc-control/wiki/Telegram-EN).
+Install, update, uninstall and troubleshooting in detail: [**Install on Windows**](https://github.com/Protomothis/smartthings-pc-control/wiki/Windows-Install-EN) and [**Install on Linux**](https://github.com/Protomothis/smartthings-pc-control/wiki/Linux-Install-EN) in the wiki. For the Mac preview, build from source with the [**Mac guide**](packaging/macos/README.en.md). For Telegram see [Telegram](https://github.com/Protomothis/smartthings-pc-control/wiki/Telegram-EN).
 
 If something goes wrong, see [Troubleshooting and FAQ](https://github.com/Protomothis/smartthings-pc-control/wiki/Troubleshooting-and-FAQ-EN) (Defender false positive, discovery, WoL, log locations), or tell us with **Settings → Report a problem** on the app's home screen.
 
@@ -139,8 +135,7 @@ A **Report a problem** report leaves the PC only when you post it to a GitHub is
 
 - [Wiki](https://github.com/Protomothis/smartthings-pc-control/wiki/Home-EN): [Install on Windows](https://github.com/Protomothis/smartthings-pc-control/wiki/Windows-Install-EN) · [Install on Linux](https://github.com/Protomothis/smartthings-pc-control/wiki/Linux-Install-EN) · [SmartThings Edge Driver](https://github.com/Protomothis/smartthings-pc-control/wiki/SmartThings-Edge-Driver-EN) · [CLI and API Reference](https://github.com/Protomothis/smartthings-pc-control/wiki/CLI-and-API-Reference-EN)
 - Changes: [CHANGELOG](CHANGELOG.md) · [driver CHANGELOG](edge/CHANGELOG.md)
-- Development: [CONTRIBUTING.md](CONTRIBUTING.md) · driver [`edge/README.md`](edge/README.md) · design [`docs/design/`](docs/design/)
-- Built with Go and [Gio](https://gioui.org). Runs on Windows 10 and 11 and on systemd Linux (amd64, arm64). The Mac app (preview) is built with SwiftUI and runs on macOS 14 or later.
+- Development: [CONTRIBUTING.md](CONTRIBUTING.md) · driver [`edge/README.md`](edge/README.md) · design [`docs/design/`](docs/design/). Built with Go and [Gio](https://gioui.org). Runs on Windows 10 and 11 and on systemd Linux (amd64, arm64). The Mac app (preview) is built with SwiftUI and runs on macOS 14 or later.
 
 <br>
 
