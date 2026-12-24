@@ -12,6 +12,7 @@ import (
 	"net/netip"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"reflect"
 	"regexp"
 	"strconv"
@@ -156,8 +157,20 @@ func (r *discoveryRetry) due(now time.Time, received bool, scan func() (map[stri
 	return true
 }
 
+func initLog() {
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		dir := filepath.Join(home, "Library", "Logs", "SmartThingsPCControl")
+		if os.MkdirAll(dir, 0o700) == nil {
+			logx.Init(dir)
+		}
+	}
+	if logx.Path() == "" {
+		logx.InitWriter(os.Stderr)
+	}
+}
+
 func main() {
-	logx.InitWriter(os.Stderr)
+	initLog()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if code := serve(ctx, os.Stdin, os.Stdout, net.Listen, runSystem); code != "" {
