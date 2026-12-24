@@ -107,6 +107,14 @@ dist/ControlPreferences
 
 실제 허브에서는 검색 → 새로고침 → 예약 후 취소 → 볼륨 조절 → [잠자기와 깨우기](Tests/Hub.md) 순서로 확인하세요. 종료와 재시동은 작업을 저장한 뒤 별도로 확인하세요.
 
+### 로컬 서명
+
+기본 빌드는 ad-hoc 서명이라 버전을 바꿀 때마다 macOS가 다른 앱으로 보고 입력 권한을 다시 요구합니다. 직접 빌드해 계속 쓴다면 키체인에 만든 코드 서명 인증서의 이름을 지정하세요. 자체 서명 인증서는 이 Mac에서 권한을 유지하는 용도이며 Apple 공증을 대신하지 않습니다.
+
+```bash
+STPC_SIGN_IDENTITY="인증서 이름" ./script/build_and_run.sh --build-only
+```
+
 ### 자동 빌드와 배포
 
 GitHub Actions의 **macOS** 워크플로는 관련 PR과 `main`, `milestone/**` 브랜치에서 Go와 Swift 테스트를 실행합니다. 빌드한 앱을 ZIP으로 압축하고 다시 풀어 서명을 검증합니다. 성공한 실행의 **macos-app**에서 ZIP과 SHA-256 체크섬을 14일간 받을 수 있습니다.
