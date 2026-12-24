@@ -10,21 +10,47 @@ import (
 	"time"
 )
 
-func TestFilterEthernetMACs(t *testing.T) {
+func TestFilterEthernetMACsAndHardwarePorts(t *testing.T) {
 	wiredDown := net.HardwareAddr{0xd0, 0x11, 0xe5, 0xbe, 0x7e, 0x88}
-	wifiUp := net.HardwareAddr{0x02, 0x11, 0x22, 0x33, 0x44, 0x55}
-	bridge := net.HardwareAddr{0x02, 0xaa, 0xbb, 0xcc, 0xdd, 0xee}
+	wifiUp := net.HardwareAddr{0xd0, 0x11, 0xe5, 0xa2, 0xd6, 0x43}
+	bridge := net.HardwareAddr{0x36, 0x14, 0xf5, 0xc8, 0xb1, 0x00}
 	ifaces := []net.Interface{
 		{Name: "lo0"},
 		{Name: "en0", Flags: 0, HardwareAddr: wiredDown}, // Link resetting after wake, no FlagUp or IPv4 yet.
 		{Name: "en1", Flags: net.FlagUp, HardwareAddr: wifiUp},
 		{Name: "en2", Flags: net.FlagUp, HardwareAddr: net.HardwareAddr{0, 0, 0, 0, 0, 0}},
+		{Name: "en3", Flags: net.FlagUp, HardwareAddr: net.HardwareAddr{2, 0, 0, 0, 0, 0}}, // macOS redacted stub.
 		{Name: "bridge0", Flags: net.FlagUp, HardwareAddr: bridge},
 		{Name: "awdl0", Flags: net.FlagUp, HardwareAddr: bridge},
 	}
 	got := filterEthernetMACs(ifaces)
 	if len(got) != 2 || !bytes.Equal(got[0], wiredDown) || !bytes.Equal(got[1], wifiUp) {
 		t.Fatalf("unexpected ethernet MACs: %v", got)
+	}
+
+	ports := parseHardwarePorts(`
+Hardware Port: Ethernet
+Device: en0
+Ethernet Address: d0:11:e5:be:7e:88
+
+Hardware Port: Thunderbolt Bridge
+Device: bridge0
+Ethernet Address: 36:14:f5:c8:b1:00
+
+Hardware Port: Wi-Fi
+Device: en1
+Ethernet Address: d0:11:e5:a2:d6:43
+
+Hardware Port: Placeholder
+Device: en9
+Ethernet Address: 02:00:00:00:00:00
+
+Hardware Port: Missing
+Device: en8
+Ethernet Address: N/A
+`)
+	if len(ports) != 2 || !bytes.Equal(ports["en0"], wiredDown) || !bytes.Equal(ports["en1"], wifiUp) {
+		t.Fatalf("unexpected parsed hardware ports: %v", ports)
 	}
 }
 
@@ -60,8 +86,8 @@ func TestWakeDisplay(t *testing.T) {
 		return nil, nil
 	})
 	wired := net.HardwareAddr{0xd0, 0x11, 0xe5, 0xbe, 0x7e, 0x88}
-	wifi := net.HardwareAddr{0x02, 0x11, 0x22, 0x33, 0x44, 0x55}
-	current := []net.HardwareAddr{wired, wifi}
+	wifi := net.HardwareAddr{0xd0, 0x11, 0xe5, 0xa2, 0xd6, 0x43}
+	current := []net.HardwareAddr{wifi}
 	now := time.Date(2026, 12, 24, 9, 34, 19, 0, time.Local)
 	woke := now.Add(-2 * time.Second)
 	tracker := &wakeTracker{
@@ -70,16 +96,22 @@ func TestWakeDisplay(t *testing.T) {
 	}
 	tracker.refreshMACs()
 
-	// Simulate wired NIC temporarily absent or resetting while Wi-Fi receives the retry.
-	current = []net.HardwareAddr{wifi}
+	// Hot-plugged or newly discovered wired NIC is picked up on demand and then cached.
+	current = []net.HardwareAddr{wired, wifi}
 	packet := append(bytes.Repeat([]byte{255}, 6), bytes.Repeat(wired, 16)...)
+	redactedPacket := append(bytes.Repeat([]byte{255}, 6), bytes.Repeat([]byte{2, 0, 0, 0, 0, 0}, 16)...)
 	other := append(bytes.Repeat([]byte{255}, 6), bytes.Repeat([]byte{2, 0, 0, 0, 0, 1}, 16)...)
 	from := netip.MustParseAddr(hub)
 
 	if a.onWakePacket(t.Context(), tracker, packet, from, now) {
 		t.Fatal("woke the display before the hub authenticated")
 	}
+	// Simulate wired NIC temporarily disappearing while resetting link after wake.
+	current = []net.HardwareAddr{wifi}
 	command(t, a, `{"command":"ping"}`, 200)
+	if a.onWakePacket(t.Context(), tracker, redactedPacket, from, now) {
+		t.Fatal("accepted a packet targeting the redacted placeholder MAC")
+	}
 	if a.onWakePacket(t.Context(), tracker, other, from, now) {
 		t.Fatal("accepted a packet for another machine")
 	}
