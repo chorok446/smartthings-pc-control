@@ -39,8 +39,10 @@ for size in 16 32 128 256 512; do
   done
 done
 iconutil -c icns "$icons" -o "$resources/AppIcon.icns"
-codesign --force --sign - "$bin/stpc-agent"
-codesign --force --sign - "$app"
+# Ad-hoc by default. A fixed certificate keeps macOS permissions across updates.
+identity="${STPC_SIGN_IDENTITY:--}"
+codesign --force --sign "$identity" "$bin/stpc-agent"
+codesign --force --sign "$identity" "$app"
 codesign --verify --deep --strict "$app"
 echo "$app"
 case "$mode" in
