@@ -7,6 +7,9 @@ enum EntryPoint {
         if CommandLine.arguments.dropFirst().first == "--login-item" {
             exit(LoginItem.configure(Array(CommandLine.arguments.dropFirst(2))))
         }
+        if CommandLine.arguments.dropFirst().elementsEqual(["--lock-permission"]) {
+            exit(CGPreflightPostEventAccess() ? EXIT_SUCCESS : EXIT_FAILURE)
+        }
         if CommandLine.arguments.dropFirst().elementsEqual(["--lock-screen"]) {
             // No GUI, Keychain or permission prompt in response to a remote command.
             guard CGPreflightPostEventAccess(),

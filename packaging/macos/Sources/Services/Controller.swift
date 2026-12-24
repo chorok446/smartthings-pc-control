@@ -68,6 +68,7 @@ final class Controller {
     private let defaults: UserDefaults
     private let agentURL: URL?
     private let saveSecret: (String) throws -> Void
+    private let lockCheck: () async -> Bool?
     @ObservationIgnored private var savedSecret: String?
     @ObservationIgnored private var process: Process?
     @ObservationIgnored private var input: FileHandle?
@@ -81,10 +82,13 @@ final class Controller {
     init(defaults: UserDefaults = .standard,
          agentURL: URL? = Bundle.main.url(forAuxiliaryExecutable: "stpc-agent"),
          readSecret: () throws -> String? = SecretStore.read,
-         saveSecret: @escaping (String) throws -> Void = SecretStore.save) {
+         saveSecret: @escaping (String) throws -> Void = SecretStore.save,
+         lockCheck: @escaping () async -> Bool? = Controller.checkLockPermission,
+         lockPoll: Duration = .seconds(10)) {
         self.defaults = defaults
         self.agentURL = agentURL
         self.saveSecret = saveSecret
+        self.lockCheck = lockCheck
         let savedID = defaults.string(forKey: "deviceID")
         id = savedID ?? UUID().uuidString.lowercased()
         hub = defaults.string(forKey: "hub") ?? ""
@@ -102,6 +106,14 @@ final class Controller {
         ) { [weak self] _ in
             Task { @MainActor in self?.send("wake") }
         }
+        // Permission is granted in System Settings, often with our window closed.
+        // Revocation needs no polling: the lock helper checks again itself.
+        Task { [weak self] in
+            while let self {
+                if !self.lockAllowed { await self.updateLockPermission() }
+                try? await Task.sleep(for: lockPoll)
+            }
+        }
         // Resume only an existing pairing, never a freshly generated secret.
         if defaults.bool(forKey: "resumeRemoteControl") {
             if savedID != nil, savedSecret != nil, validSecret {
@@ -118,10 +130,27 @@ final class Controller {
     }
 
     func refreshLockPermission() {
-        let granted = CGPreflightPostEventAccess()
-        guard granted != lockAllowed else { return }
+        Task { await updateLockPermission() }
+    }
+
+    private func updateLockPermission() async {
+        guard let granted = await lockCheck(), granted != lockAllowed else { return }
         lockAllowed = granted
-        if active { send(granted ? "lock-allowed" : "lock-denied") }
+        send(granted ? "lock-allowed" : "lock-denied")
+    }
+
+    /// CGPreflightPostEventAccess caches its first answer for the life of a
+    /// process, so ask from a new one. Returns nil if the check could not run.
+    private static func checkLockPermission() async -> Bool? {
+        await withCheckedContinuation { done in
+            let check = Process()
+            check.executableURL = Bundle.main.executableURL
+            check.arguments = ["--lock-permission"]
+            check.terminationHandler = {
+                done.resume(returning: $0.terminationReason == .exit ? $0.terminationStatus == EXIT_SUCCESS : nil)
+            }
+            do { try check.run() } catch { done.resume(returning: nil) }
+        }
     }
 
     func requestLockPermission() {
@@ -133,7 +162,6 @@ final class Controller {
     func start() {
         guard process == nil, validSecret, !busy else { return }
         let hub = hub.trimmingCharacters(in: .whitespacesAndNewlines)
-        refreshLockPermission()
         let settings = Settings(id: id, secret: secret, hub: hub, allowPower: allowPower,
                                 lockAllowed: lockAllowed, immediateSleep: immediateSleep)
         let child = Process()
