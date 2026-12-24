@@ -90,6 +90,7 @@ final class Controller {
          agentURL: URL? = Bundle.main.url(forAuxiliaryExecutable: "stpc-agent"),
          readSecret: () throws -> String? = SecretStore.read,
          saveSecret: @escaping (String) throws -> Void = SecretStore.save,
+         lockAllowed: Bool = CGPreflightPostEventAccess(),
          lockCheck: @escaping () async -> Bool? = Controller.checkLockPermission,
          lockPoll: Duration = .seconds(10)) {
         self.defaults = defaults
@@ -101,7 +102,7 @@ final class Controller {
         hub = defaults.string(forKey: "hub") ?? ""
         allowPower = defaults.bool(forKey: "allowPower")
         immediateSleep = defaults.bool(forKey: "immediateSleep")
-        lockAllowed = CGPreflightPostEventAccess()
+        self.lockAllowed = lockAllowed
         do {
             savedSecret = try readSecret()
             secret = savedSecret ?? Self.generate()

@@ -66,7 +66,7 @@ struct ControlPreferences {
             if phase == "saveError" { throw CocoaError(.fileWriteNoPermission) }
             precondition(secret == fixture)
             writes += 1
-        }, lockCheck: { granted }, lockPoll: .milliseconds(50))
+        }, lockAllowed: false, lockCheck: { granted }, lockPoll: .milliseconds(50))
         try await waitForIdle(controller)
         switch phase {
         case "start":
