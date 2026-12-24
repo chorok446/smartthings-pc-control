@@ -5,6 +5,7 @@ import (
 	"context"
 	"net"
 	"net/netip"
+	"os/exec"
 	"slices"
 	"strings"
 	"time"
@@ -14,17 +15,25 @@ import (
 	"github.com/Protomothis/smartthings-pc-control/internal/logx"
 )
 
+const networksetup = "/usr/sbin/networksetup"
+
 // The Edge driver sends its magic packet at 0, 2 and 5 seconds to ports 7
 // and 9. The first packet wakes the Mac with the display off (a dark wake
 // that falls back asleep after ~25s); a retry reaches this socket once macOS
 // is running. One socket is enough.
 //
-// On 10GbE Macs, the wired NIC resets its link on wake and configd removes
-// its IPv4 address for ~7s while Wi-Fi is already receiving the 2s and 5s
-// broadcast retries. Match against all local en* hardware MACs (including
-// any seen before sleep), regardless of link or IP state, and require the
-// source IP of the hub that has already authenticated with the secret.
+// Two macOS behaviours would otherwise hide the wired target MAC:
+//  1. Newer macOS releases redact getifaddrs/net.Interfaces hardware addresses
+//     to 02:00:00:00:00:00; networksetup still reads the real IOMACAddress.
+//  2. On 10GbE Macs, the wired NIC resets its link on wake and configd removes
+//     its IPv4 address for ~7s while Wi-Fi receives the 2s and 5s retries.
+//
+// Match against all real local en* hardware MACs (cached before sleep and
+// refreshed on misses), regardless of link or IP state, and require the source
+// IP of the hub that has already authenticated with the secret.
 const wakeRepeat = 10 * time.Second
+
+var redactedMAC = net.HardwareAddr{2, 0, 0, 0, 0, 0}
 
 type wakeTracker struct {
 	handled  time.Time
@@ -41,7 +50,7 @@ func newWakeTracker() *wakeTracker {
 
 func (t *wakeTracker) refreshMACs() {
 	for _, mac := range t.scan() {
-		if len(mac) != 6 || isZeroMAC(mac) {
+		if !isUsableMAC(mac) {
 			continue
 		}
 		if !slices.ContainsFunc(t.macs, func(existing net.HardwareAddr) bool {
@@ -52,31 +61,75 @@ func (t *wakeTracker) refreshMACs() {
 	}
 }
 
-func isZeroMAC(mac net.HardwareAddr) bool {
+// isUsableMAC rejects empty, all-zero and macOS privacy-redacted
+// (02:00:00:00:00:00) hardware addresses.
+func isUsableMAC(mac net.HardwareAddr) bool {
+	if len(mac) != 6 || bytes.Equal(mac, redactedMAC) {
+		return false
+	}
 	for _, b := range mac {
 		if b != 0 {
-			return false
+			return true
 		}
 	}
-	return true
+	return false
 }
 
 func localEthernetMACs() []net.HardwareAddr {
-	ifaces, err := net.Interfaces()
-	if err != nil {
-		return nil
+	var macs []net.HardwareAddr
+	if ifaces, err := net.Interfaces(); err == nil {
+		macs = filterEthernetMACs(ifaces)
 	}
-	return filterEthernetMACs(ifaces)
+	for _, mac := range readHardwarePortMACs() {
+		if !slices.ContainsFunc(macs, func(existing net.HardwareAddr) bool {
+			return bytes.Equal(existing, mac)
+		}) {
+			macs = append(macs, mac)
+		}
+	}
+	return macs
 }
 
 func filterEthernetMACs(ifaces []net.Interface) []net.HardwareAddr {
 	var macs []net.HardwareAddr
 	for _, iface := range ifaces {
-		if strings.HasPrefix(iface.Name, "en") && len(iface.HardwareAddr) == 6 && !isZeroMAC(iface.HardwareAddr) {
+		if strings.HasPrefix(iface.Name, "en") && isUsableMAC(iface.HardwareAddr) {
 			macs = append(macs, bytes.Clone(iface.HardwareAddr))
 		}
 	}
 	return macs
+}
+
+func readHardwarePortMACs() map[string]net.HardwareAddr {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, networksetup, "-listallhardwareports").Output()
+	if err != nil {
+		return nil
+	}
+	return parseHardwarePorts(string(out))
+}
+
+func parseHardwarePorts(output string) map[string]net.HardwareAddr {
+	ports := make(map[string]net.HardwareAddr)
+	var device string
+	for _, raw := range strings.Split(output, "\n") {
+		line := strings.TrimSpace(raw)
+		if line == "" {
+			device = ""
+			continue
+		}
+		if dev, ok := strings.CutPrefix(line, "Device:"); ok {
+			device = strings.TrimSpace(dev)
+			continue
+		}
+		if addr, ok := strings.CutPrefix(line, "Ethernet Address:"); ok && strings.HasPrefix(device, "en") {
+			if mac, err := net.ParseMAC(strings.TrimSpace(addr)); err == nil && isUsableMAC(mac) {
+				ports[device] = mac
+			}
+		}
+	}
+	return ports
 }
 
 func kernelWakeTime() (time.Time, bool) {
@@ -118,9 +171,11 @@ func (a *agent) onWakePacket(ctx context.Context, tracker *wakeTracker, packet [
 	if len(packet) != 102 || !bytes.Equal(packet[:6], []byte{255, 255, 255, 255, 255, 255}) {
 		return false
 	}
-	tracker.refreshMACs()
 	if !targetsMac(packet, tracker.macs) {
-		return false
+		tracker.refreshMACs()
+		if !targetsMac(packet, tracker.macs) {
+			return false
+		}
 	}
 	if !a.trustedHub(from) {
 		hub, _ := a.api.HubLastSeen()

@@ -164,8 +164,22 @@ func (a *agent) WoLScan() status.WoLStatus {
 	if err != nil {
 		return result
 	}
+	var ports map[string]net.HardwareAddr
 	for _, i := range ifaces {
-		if !strings.HasPrefix(i.Name, "en") || len(i.HardwareAddr) != 6 || i.Flags&net.FlagUp == 0 {
+		if !strings.HasPrefix(i.Name, "en") || i.Flags&net.FlagUp == 0 {
+			continue
+		}
+		mac := i.HardwareAddr
+		if !isUsableMAC(mac) {
+			if ports == nil {
+				ports = readHardwarePortMACs()
+				if ports == nil {
+					ports = map[string]net.HardwareAddr{}
+				}
+			}
+			mac = ports[i.Name]
+		}
+		if !isUsableMAC(mac) {
 			continue
 		}
 		addrs, _ := i.Addrs()
@@ -177,7 +191,7 @@ func (a *agent) WoLScan() status.WoLStatus {
 		}
 		if len(ips) > 0 {
 			result.Adapters = append(result.Adapters, status.NetAdapter{
-				Name: i.Name, MacAddress: config.NormalizeMAC(i.HardwareAddr.String()),
+				Name: i.Name, MacAddress: config.NormalizeMAC(mac.String()),
 				IPs: ips, Status: "Up", WoLUnknown: true,
 			})
 		}
